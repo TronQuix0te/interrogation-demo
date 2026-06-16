@@ -1,7 +1,7 @@
 {
   "name": "Det. Hayes",
   "slug": "det-hayes",
-  "template": "humanoid-v1",
+  "template": "interrogation-v1",
   "schema": null,
   "creator": "interrogation-game",
   "characterVersion": "1.1",

@@ -399,7 +399,7 @@ func _watch_turn() -> void:
 	var caught := str(res.get("caught", ""))
 	if caught != "":
 		_add_bubble("⚠ he caught it — " + caught, "sys")
-	_update_notebook(str(res.get("reason", "")), caught, ans)
+	await _update_notebook(str(res.get("reason", "")), caught, ans)
 	var act := str(res.get("action", "none"))
 	if act != "none" and recent_actions.has(act):
 		act = "none"
@@ -465,7 +465,7 @@ func _submit(answer: String, timed_out: bool) -> void:
 	var caught := str(res.get("caught", ""))
 	if caught != "":
 		_add_bubble("⚠ he caught it — " + caught, "sys")
-	_update_notebook(str(res.get("reason", "")), caught, "" if timed_out else answer)
+	await _update_notebook(str(res.get("reason", "")), caught, "" if timed_out else answer)
 	PlayEngine.log_event({"type": "turn", "suspect": ("(silent)" if timed_out else answer), "dialogue": current_q, "reason": str(res.get("reason", "")), "caught": caught, "action": str(res.get("action", "none")), "action_reason": str(res.get("action_reason", "")), "delta": int(res.get("suspicion_delta", 0)), "suspicion": int(suspicion)})
 	turn += 1
 	await get_tree().create_timer(0.4).timeout
@@ -561,6 +561,8 @@ func _bullets(arr) -> String:
 	return out.strip_edges()
 
 func _update_notebook(reason: String, caught: String, player_answer: String) -> void:
+	# In-code reconstruction (fallback path, kept until interrogation-v1 is
+	# confirmed registered on the Play Engine backend).
 	if reason != "":
 		nb_thought.text = reason
 	if caught != "":
@@ -571,6 +573,17 @@ func _update_notebook(reason: String, caught: String, player_answer: String) -> 
 		if banked_log.size() > 8:
 			banked_log.pop_front()
 	nb_memories.text = _bullets(banked_log) if not banked_log.is_empty() else "(nothing yet)"
+	# Prefer the engine's own state object (interrogation-v1 2nd-pass) when it
+	# has populated the interrogation fields. If empty/absent, keep the fallback above.
+	var notes := await PlayEngine.get_detective_notes()
+	if notes.is_empty():
+		return
+	if notes.has("lastThought") and str(notes["lastThought"]) != "":
+		nb_thought.text = str(notes["lastThought"])
+	if notes.get("contradictions", []) is Array and not (notes["contradictions"] as Array).is_empty():
+		nb_contradictions.text = _bullets(notes["contradictions"])
+	if notes.get("memories", []) is Array and not (notes["memories"] as Array).is_empty():
+		nb_memories.text = _bullets(notes["memories"])
 
 func _update_suspicion(delta: float) -> void:
 	suspicion = clampf(suspicion + delta, 0.0, 100.0)
