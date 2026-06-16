@@ -1,0 +1,27 @@
+{
+  "id": "case-01",
+  "ladder": 1,
+  "charge": "Loitering and trespassing at the old Kessler lot, night of the 2nd.",
+
+  "player_only": {
+    "verdict": "guilty",
+    "what_really_happened": "You were casing the Kessler lot with Vasquez for a future job. Tonight it's only loitering — play it down. But DON'T admit you know Vasquez or run with anyone. Whatever you say here, Hayes will remember in the cases to come.",
+    "your_goal": "Get off with a warning. Keep your story SIMPLE and clean — it has to survive future interrogations."
+  },
+
+  "police_theory": {
+    "summary": "A patrol unit found you on private property after hours.",
+    "claims": [
+      { "text": "They think you were up to something, but they have nothing concrete.", "true": true }
+    ]
+  },
+
+  "evidence": [
+    { "id": "e1", "fact": "A patrol unit logged you at the Kessler lot at 11pm on the 2nd.", "hard": true },
+    { "id": "e2", "fact": "The lot is private property; you have no permit or reason to be there.", "hard": true }
+  ],
+
+  "briefing": "[CASE BRIEFING] New case — petty. Charge: loitering and trespassing at the old Kessler lot, night of the 2nd. Evidence you have: a patrol unit logged the suspect at the lot at 11pm; it's private property with no permit. Low stakes — you can't hold them on this alone. Open the interrogation; probe what they were doing there and, importantly, whether they were ALONE or run with anyone. Remember their answers for future cases.",
+
+  "detective": { "name": "Det. Hayes", "release_threshold": 80, "opening": "Third time this month a unit's found you somewhere you've got no business being. The Kessler lot, the 2nd, eleven at night. What were you doing out there — and were you alone?" }
+}

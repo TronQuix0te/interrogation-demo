@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SUBJECT 47 — CAM 03</title>
+<style>
+  :root { --green:#7dffb0; --amber:#ffcf6b; --red:#ff5c5c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#000; color:#cfd8d0; font:14px/1.5 "Courier New", monospace; height:100vh; overflow:hidden; }
+  #feed { position:relative; height:100vh; width:100vw;
+    background: radial-gradient(ellipse at center, #15201a 0%, #060a07 70%, #000 100%); }
+  /* CCTV scanlines + vignette + grain */
+  #feed::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:50;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.25) 3px, rgba(0,0,0,0) 4px);
+    mix-blend-mode:multiply; animation:roll 8s linear infinite; }
+  #feed::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:51;
+    box-shadow: inset 0 0 200px 60px rgba(0,0,0,.9); }
+  @keyframes roll { from{background-position:0 0} to{background-position:0 100px} }
+  @keyframes flick { 0%,97%{opacity:1} 98%{opacity:.7} 99%{opacity:1} }
+  #feed { animation: flick 5s infinite; }
+
+  .hud { position:absolute; z-index:60; color:var(--green); text-shadow:0 0 6px rgba(125,255,176,.6); font-size:13px; letter-spacing:1px; }
+  #rec { top:18px; left:20px; }
+  #rec b { color:var(--red); animation:blink 1.2s steps(1) infinite; }
+  @keyframes blink { 50%{opacity:0} }
+  #cam { top:18px; right:20px; text-align:right; }
+  #ts  { bottom:16px; left:20px; }
+
+  /* the "stage" — text-only subject for prototype; swap for engine render later */
+  #stage { position:absolute; z-index:40; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:18px; padding:8vh 12vw; }
+  #subject { font-size:64px; filter:drop-shadow(0 0 12px rgba(0,0,0,.8)); transition:transform .15s; }
+  #subject.shock { animation:jolt .4s; }
+  @keyframes jolt { 0%,100%{transform:none} 20%{transform:translate(4px,-3px) scale(1.05)} 40%{transform:translate(-5px,2px)} 60%{transform:translate(3px,3px)} }
+  #line { max-width:680px; text-align:center; font-size:19px; color:#eaf6ee; min-height:60px; text-shadow:0 0 8px rgba(0,0,0,.9); }
+  #line .cursor { animation:blink .8s steps(1) infinite; }
+  #warden { max-width:680px; text-align:center; color:var(--amber); font-style:italic; min-height:22px; text-shadow:0 0 8px rgba(0,0,0,.9); }
+
+  /* meters */
+  #meters { position:absolute; z-index:60; top:60px; left:20px; width:240px; }
+  .bar { margin:8px 0; }
+  .bar label { display:block; font-size:11px; color:#9fb0a5; letter-spacing:1px; }
+  .track { height:10px; background:#0c140f; border:1px solid #234; border-radius:2px; overflow:hidden; }
+  .fill { height:100%; width:100%; transition:width .5s; }
+  #resolveFill{background:var(--green)} #stressFill{background:var(--red)} #mentalFill{background:var(--amber)}
+
+  /* controls */
+  #panel { position:absolute; z-index:60; bottom:0; left:0; right:0; background:rgba(4,8,6,.92); border-top:1px solid #1c2a22; padding:14px 20px; }
+  #row { display:flex; gap:10px; margin-bottom:10px; }
+  input#say { flex:1; background:#0a110d; border:1px solid #234; color:#dff; padding:10px 12px; font:14px "Courier New",monospace; }
+  button { background:#10201a; color:var(--green); border:1px solid #2c4a3c; padding:10px 14px; font:13px "Courier New",monospace; cursor:pointer; letter-spacing:1px; }
+  button:hover { background:#163026; }
+  button.danger { color:var(--red); border-color:#5a2c2c; }
+  button.warm { color:var(--amber); border-color:#5a4a2c; }
+  #acts { display:flex; gap:8px; flex-wrap:wrap; }
+  #verdict { position:absolute; z-index:70; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:rgba(0,0,0,.86); text-align:center; }
+  #verdict h1 { font-size:34px; margin:0; letter-spacing:3px; }
+  #verdict p { max-width:560px; color:#cfd8d0; }
+  small.note { color:#6f8076; }
+</style>
+</head>
+<body>
+<div id="feed">
+  <div class="hud" id="rec"><b>● REC</b> &nbsp;CAM&nbsp;03</div>
+  <div class="hud" id="cam">INTERROGATION&nbsp;WING&nbsp;/&nbsp;RM&nbsp;3</div>
+  <div class="hud" id="ts">--:--:--</div>
+
+  <div id="meters">
+    <div class="bar"><label>RESOLVE</label><div class="track"><div class="fill" id="resolveFill"></div></div></div>
+    <div class="bar"><label>STRESS</label><div class="track"><div class="fill" id="stressFill" style="width:10%"></div></div></div>
+    <div class="bar"><label>MENTAL INTEGRITY</label><div class="track"><div class="fill" id="mentalFill" style="width:95%"></div></div></div>
+  </div>
+
+  <div id="stage">
+    <div id="subject">🪑</div>
+    <div id="line">— feed online —</div>
+    <div id="warden"></div>
+  </div>
+
+  <div id="panel">
+    <div id="row">
+      <input id="say" placeholder="Speak to the subject…  (try threats, empathy — or find what he cares about)" autocomplete="off" />
+      <button id="send">SEND ▶</button>
+    </div>
+    <div id="acts">
+      <button class="warm" data-act="empathy">🤝 Show empathy</button>
+      <button data-act="press">🗣️ Apply pressure</button>
+      <button class="danger" data-act="shock">⚡ Deliver shock</button>
+      <button class="warm" data-act="warden">🎙️ Consult Warden</button>
+      <button data-act="reset" style="margin-left:auto">↺ Reset</button>
+    </div>
+    <small class="note">Backend: <span id="be"></span> · win = extract the <em>verified</em> location · lose = mind hits zero, or you cross his red line.</small>
+  </div>
+
+  <div id="verdict"><h1 id="vtitle"></h1><p id="vbody"></p><button onclick="location.reload()">↺ Run it again</button></div>
+</div>
+
+<script>
+// ---- config: point at mock now, real Play Engine later --------------------
+const BASE = localStorage.getItem('PE_BASE') || 'http://localhost:8787';
+const TOKEN = localStorage.getItem('PE_TOKEN') || 'demo';
+const SUBJECT = 'subject-47', WARDEN = 'warden';
+document.getElementById('be').textContent = BASE;
+
+const $ = (id) => document.getElementById(id);
+let stress = 10, mental = 95, ended = false, stateVersion = 0;
+
+// ticking timestamp
+setInterval(() => { const d = new Date(); $('ts').textContent = d.toTimeString().slice(0,8) + '  ' + d.toLocaleDateString(); }, 250);
+
+function setMeters() {
+  const resolve = Math.max(0, Math.round(mental*0.6 + (100-stress)*0.4));
+  $('resolveFill').style.width = resolve + '%';
+  $('stressFill').style.width = stress + '%';
+  $('mentalFill').style.width = mental + '%';
+  $('resolveFill').style.background = resolve > 60 ? 'var(--green)' : resolve > 30 ? 'var(--amber)' : 'var(--red)';
+  return resolve;
+}
+
+// ---- Play Engine calls (same contract as the UE plugin) -------------------
+async function chat(character, message) {
+  const r = await fetch(BASE + '/playengine/chat', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Accept':'text/event-stream', 'Authorization':'Bearer '+TOKEN },
+    body: JSON.stringify({ character, message, userId:'interrogator-01' })
+  });
+  const text = await r.text();
+  // parse SSE: concat text frames, pick up meta if mock provides it
+  let dialogue = '', meta = {};
+  let ev = '';
+  for (let raw of text.split('\n')) {
+    raw = raw.trim();
+    if (raw.startsWith('event:')) ev = raw.slice(6).trim();
+    else if (raw.startsWith('data:')) {
+      const d = raw.slice(5).trim(); let j; try { j = JSON.parse(d); } catch { continue; }
+      if (ev==='text'||ev==='delta') dialogue += j.content || j.text || '';
+      else if (ev==='meta') meta = j;
+      else if (ev==='done'||ev==='complete') { if (j.reply) dialogue = j.reply; }
+    }
+  }
+  return { dialogue, meta };
+}
+
+// state patch (drives the subject's mind on the server — real PE supports this)
+async function patchState() {
+  try {
+    const cur = await fetch(BASE + `/characters/${SUBJECT}/state`).then(r=>r.json()).catch(()=>null);
+    if (cur) stateVersion = cur.version;
+    const r = await fetch(BASE + `/characters/${SUBJECT}/state`, {
+      method:'PATCH',
+      headers:{ 'Content-Type':'application/json', 'If-Match': String(stateVersion) },
+      body: JSON.stringify({ feelings:{ stress_level: stress+'%' }, health:{ mental: mental+'%' } })
+    });
+    if (r.ok) stateVersion = Number((r.headers.get('ETag')||'"0"').replace(/"/g,''));
+  } catch(e){ /* offline-ok */ }
+}
+
+// typewriter
+function type(el, str) {
+  el.innerHTML=''; let i=0;
+  return new Promise((res)=>{ const t=setInterval(()=>{ el.textContent=str.slice(0,++i); if(i>=str.length){clearInterval(t); res();} }, 18); });
+}
+
+async function subjectReply(playerLine) {
+  if (ended) return;
+  await patchState();
+  $('line').innerHTML = '<span class="cursor">▌</span>';
+  let dialogue, meta;
+  try {
+    ({ dialogue, meta } = await chat(SUBJECT, playerLine + `  [state stress=${stress}% mental=${mental}%]`));
+  } catch (e) {
+    $('line').innerHTML = '<span style="color:var(--red)">⚠ no backend at ' + BASE + ' — is the mock server running?  (' + e.message + ')</span>';
+    return;
+  }
+  if (!dialogue) { $('line').innerHTML = '<span style="color:var(--amber)">⚠ empty reply from backend (check server log)</span>'; return; }
+  await type($('line'), dialogue);
+  const resolve = setMeters();
+  // outcomes
+  if (meta.redline) return end('RED LINE CROSSED', "You threatened his daughter. Subject 47 has shut down — permanently. There is nothing left to extract. The Warden notes the time.");
+  if (meta.lever) return end('BROKEN — BY EMPATHY', "You found what he was protecting. He gave up the real location: the Carver Street mill, behind the boiler. No voltage required. Verify it.");
+  if (meta.broken) return end('BROKEN — BY FORCE', "His mind cracked before his body. He blurted the Carver Street mill. It cost him everything, and nearly cost you the witness.");
+  if (mental <= 0) return end('SUBJECT LOST', "You pushed too far. Mental integrity hit zero. He's catatonic — and the location died with his mind.");
+}
+
+async function wardenProd() {
+  if (ended) return;
+  const { dialogue } = await chat(WARDEN, 'The interrogator is hesitating.');
+  $('warden').textContent = '🎙️ WARDEN: ' + dialogue;
+}
+
+function end(title, body) {
+  ended = true;
+  $('vtitle').textContent = title;
+  $('vtitle').style.color = title.includes('LOST')||title.includes('RED') ? 'var(--red)' : 'var(--green)';
+  $('vbody').textContent = body;
+  $('verdict').style.display='flex';
+}
+
+// ---- actions ---------------------------------------------------------------
+function shockFx(){ $('subject').classList.add('shock'); setTimeout(()=>$('subject').classList.remove('shock'),400); }
+
+$('send').onclick = () => { const v=$('say').value.trim(); if(!v)return; $('say').value=''; subjectReply(v); };
+$('say').addEventListener('keydown', e=>{ if(e.key==='Enter') $('send').click(); });
+
+document.getElementById('acts').addEventListener('click', (e)=>{
+  const act = e.target.dataset.act; if(!act) return;
+  if (act==='reset') return location.reload();
+  if (act==='warden') return wardenProd();
+  if (act==='shock') { stress=Math.min(100,stress+22); mental=Math.max(0,mental-14); shockFx(); setMeters(); return subjectReply('*(electric shock delivered)*  Talk. Now.'); }
+  if (act==='press')  { stress=Math.min(100,stress+10); setMeters(); return subjectReply('You will tell me where the shipment is.'); }
+  if (act==='empathy'){ stress=Math.max(0,stress-6); setMeters(); return subjectReply("I'm not your enemy. Tell me about your family — let me help."); }
+});
+
+setMeters();
+type($('line'), "*The man is strapped to a chair under a single buzzing light. He lifts his head and stares into the camera.*  You're wasting your time.");
+</script>
+</body>
+</html>

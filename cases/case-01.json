@@ -1,0 +1,34 @@
+{
+  "id": "case-01",
+  "charge": "Armed robbery of the Meridian jewelry store, night of the 3rd.",
+
+  "_comment": "asymmetric knowledge: `player_only` is shown to the PLAYER and NEVER sent to the detective. `shared` (charge, police_theory, evidence) is what the detective gets — so it can only catch real contradictions, never read the truth.",
+
+  "player_only": {
+    "verdict": "guilty",
+    "what_really_happened": "You and Vasquez hit the store at 11pm. You drove the sedan; he went in with your 9mm. You need to talk your way out without contradicting the hard evidence.",
+    "your_goal": "Keep Suspicion below the charge threshold until the interview ends. Stay consistent. Exploit what the police got WRONG."
+  },
+
+  "police_theory": {
+    "summary": "Two men robbed the store around 11pm — one drove a dark sedan, one entered armed.",
+    "claims": [
+      { "text": "A witness saw a dark blue sedan flee north on 5th at 11:10pm.", "true": true },
+      { "text": "They believe the driver was a man named 'Cortez'.", "true": false },
+      { "text": "The weapon was a 9mm pistol.", "true": true }
+    ]
+  },
+
+  "evidence": [
+    { "id": "e1", "fact": "Store CCTV timestamps the robbery at 11:02–11:06pm.", "hard": true },
+    { "id": "e2", "fact": "Your phone pinged a cell tower 200m from the store at 10:54pm.", "hard": true },
+    { "id": "e3", "fact": "The police assume you don't own or have access to a car.", "hard": false }
+  ],
+
+  "detective": {
+    "name": "Det. Brunner",
+    "style": "patient, methodical, circles back to catch contradictions",
+    "release_threshold": 80,
+    "opening": "Sit. Let's make this quick. Where were you on the night of the 3rd, between ten and midnight?"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "case-03",
+  "ladder": 3,
+  "charge": "Armed robbery of the Meridian jewelry store, night of the 3rd.",
+
+  "player_only": {
+    "verdict": "guilty",
+    "what_really_happened": "You drove; Vasquez went in with your 9mm. By now Hayes has years of your statements in his file. Every associate you denied, every man you were seen with — he can pull all of it.",
+    "your_goal": "Beat the robbery charge. The real danger isn't tonight's evidence — it's everything you told him in the cases before. Stay consistent with your own history."
+  },
+
+  "police_theory": {
+    "summary": "Two men robbed the store around 11pm — one drove a dark sedan, one entered armed.",
+    "claims": [
+      { "text": "A witness saw a dark blue sedan flee north on 5th at 11:10pm.", "true": true },
+      { "text": "They believe the driver was a man named 'Cortez'.", "true": false },
+      { "text": "The weapon was a 9mm pistol.", "true": true }
+    ]
+  },
+
+  "evidence": [
+    { "id": "e1", "fact": "Store CCTV timestamps the robbery 11:02-11:06pm and shows TWO men.", "hard": true },
+    { "id": "e2", "fact": "Your phone pinged a tower 200m from the Meridian at 10:54pm.", "hard": true },
+    { "id": "e3", "fact": "The police assume you don't have a car.", "hard": false }
+  ],
+
+  "briefing": "[CASE BRIEFING] New case — the big one. Charge: armed robbery of the Meridian jewelry store, night of the 3rd. Evidence you have: store CCTV shows TWO men inside 11:02-11:06pm; the suspect's phone pinged a tower 200m away at 10:54pm; a blue sedan fled north on 5th at 11:10. You have YEARS of this suspect's prior statements on file — cross-reference HARD: if they ever denied knowing associates or being seen with another man, the 'two men' here is the thread to pull, and you should confront them with their own past words. Open the interrogation.",
+
+  "detective": { "name": "Det. Hayes", "release_threshold": 80, "opening": "Long way from loitering at the Kessler lot, isn't it. The Meridian job, the 3rd — two men, one armed. And here you are across from me again. Where were you that night, ten to midnight?" }
+}

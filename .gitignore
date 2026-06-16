@@ -1,0 +1,16 @@
+# Godot import cache / editor state (regenerated on open)
+godot/.godot/
+godot/.import/
+*.import.tmp
+
+# debug + build artifacts
+godot/_shot.png
+godot/web-export/
+*.log
+/tmp/
+
+# OS
+.DS_Store
+
+# node
+node_modules/
