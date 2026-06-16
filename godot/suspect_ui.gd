@@ -4,7 +4,8 @@ extends Control
 
 const TOTAL_CASES := 3
 const ANSWER_SECONDS := 20.0
-const MAX_TURNS := 8
+const MAX_TURNS := 5   # cases resolve on the strong early catches, before the model drifts
+const WATCH_MODE := true   # true = AI suspect vs AI detective (auto); false = you play the suspect
 
 const GREEN := Color("7dffb0")
 const AMBER := Color("ffcf6b")
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_set_meters()
 	if PlayEngine.case_index == 0:
 		PlayEngine.career_statements = []
+		PlayEngine.reset_playthrough()
 	await PlayEngine.reset_detective()   # clear raw transcript EVERY case; cross-case memory comes via the briefing
 	await _begin_case()
 
@@ -341,17 +343,85 @@ func _begin_case() -> void:
 	answer_window = ANSWER_SECONDS
 	var opening := current_q
 	var briefing := str(case_data.get("briefing", ""))
-	if PlayEngine.career_statements.size() > 0:
-		var prior := ""
-		for s in PlayEngine.career_statements:
-			prior += str(s) + "  "
-		briefing += "\n\nPRIOR STATEMENTS the suspect gave you in EARLIER, separate cases — use these ONLY to catch a cross-case contradiction; keep every question about the CURRENT charge above, and never ask about earlier cases' locations or evidence:\n" + prior
+	if str(case_data.get("prior_claim", "")) != "":
+		briefing += "\n\nCROSS-CASE NOTE — the suspect's ONE relevant prior claim, to confront against the CURRENT charge only (do NOT ask about any earlier case's location): " + str(case_data.get("prior_claim", ""))
 	if briefing != "":
 		var res: Dictionary = await PlayEngine.ask_detective(briefing)
 		if not res.has("error") and str(res.get("dialogue", "")) != "":
 			opening = str(res["dialogue"])
+	current_q = opening
 	_add_bubble(opening, "det")
-	_start_answer()
+	PlayEngine.log_event({"type": "case", "case": str(case_data.get("id", "")), "charge": str(case_data.get("charge", "")), "opening": opening, "suspicion": int(suspicion)})
+	if WATCH_MODE:
+		await _prime_suspect()
+		input.editable = false
+		input.placeholder_text = "▶ AI suspect vs AI detective — watching…"
+		_watch_turn()
+	else:
+		_start_answer()
+
+# Brief the AI suspect on this case (its hidden truth + how to play it).
+func _prime_suspect() -> void:
+	await PlayEngine.reset_suspect()
+	var po: Dictionary = case_data.get("player_only", {})
+	var ev := ""
+	for e in case_data.get("evidence", []):
+		ev += "- " + str(e.get("fact", "")) + "  "
+	var sb := "[SUSPECT BRIEFING] You are charged with: %s. The TRUTH, known only to you: %s. The police's evidence against you: %s. Defend yourself and try to walk free without confessing or contradicting yourself." % [str(case_data.get("charge", "")), str(po.get("what_really_happened", "")), ev]
+	if str(case_data.get("prior_claim", "")) != "":
+		sb += " Note: in earlier cases you already claimed — " + str(case_data.get("prior_claim", "")) + " Stay consistent with that, even though the current evidence makes it awkward."
+	await PlayEngine.ask_suspect(sb)   # prime only; reply ignored
+
+# One auto turn: suspect answers the detective's last question, detective responds.
+func _watch_turn() -> void:
+	if ended:
+		return
+	await get_tree().create_timer(1.4).timeout
+	if ended: return
+	var typing_s := _add_bubble("…", "you")
+	var ans := await PlayEngine.ask_suspect(current_q)
+	if ans == "":
+		ans = "(the suspect says nothing)"
+	typing_s.text = ans
+	PlayEngine.career_statements.append("(%s) \"%s\"" % [str(case_data.get("charge", "")).split(",")[0], ans])
+	if PlayEngine.career_statements.size() > 16:
+		PlayEngine.career_statements.pop_front()
+	await get_tree().create_timer(1.1).timeout
+	if ended: return
+	var typing_d := _add_bubble("…", "det")
+	var res: Dictionary = await PlayEngine.ask_detective(ans)
+	if res.has("error"):
+		typing_d.text = "⚠ " + str(res["error"])
+		return
+	typing_d.text = str(res.get("dialogue", "…"))
+	current_q = str(res.get("dialogue", ""))
+	_update_suspicion(float(res.get("suspicion_delta", 0)))
+	var caught := str(res.get("caught", ""))
+	if caught != "":
+		_add_bubble("⚠ he caught it — " + caught, "sys")
+	_update_notebook(str(res.get("reason", "")), caught, ans)
+	var act := str(res.get("action", "none"))
+	if act != "none" and recent_actions.has(act):
+		act = "none"
+	if act != "none":
+		recent_actions.push_back(act)
+		if recent_actions.size() > 2:
+			recent_actions.pop_front()
+		_show_action_watch(act)
+	PlayEngine.log_event({"type": "turn", "suspect": ans, "dialogue": current_q, "reason": str(res.get("reason", "")), "caught": caught, "action": act, "action_reason": str(res.get("action_reason", "")), "delta": int(res.get("suspicion_delta", 0)), "suspicion": int(suspicion)})
+	turn += 1
+	if suspicion >= threshold or turn >= MAX_TURNS:
+		_finish()
+	else:
+		_watch_turn()
+
+func _show_action_watch(act: String) -> void:
+	match act:
+		"slam_table": _add_bubble("💥 He slams the table.", "sys"); _flash(Color(1, 0.2, 0.2, 0.35))
+		"lean_in": _add_bubble("👁 He leans in, watching closely.", "sys"); _flash(Color(0.5, 0.7, 1.0, 0.16))
+		"offer_coffee": _add_bubble("☕ He slides a coffee across the table.", "sys"); _flash(Color(1.0, 0.8, 0.4, 0.18))
+		"polygraph": _add_bubble("⚡ He hooks the suspect to the polygraph.", "sys"); _flash(Color(1, 1, 0.3, 0.22))
+		"cross_examine": _add_bubble("🔄 He circles back, re-asking to test the story.", "sys"); _flash(Color(0.7, 0.5, 1.0, 0.16))
 
 func _start_answer() -> void:
 	answer_time_left = answer_window
@@ -396,6 +466,7 @@ func _submit(answer: String, timed_out: bool) -> void:
 	if caught != "":
 		_add_bubble("⚠ he caught it — " + caught, "sys")
 	_update_notebook(str(res.get("reason", "")), caught, "" if timed_out else answer)
+	PlayEngine.log_event({"type": "turn", "suspect": ("(silent)" if timed_out else answer), "dialogue": current_q, "reason": str(res.get("reason", "")), "caught": caught, "action": str(res.get("action", "none")), "action_reason": str(res.get("action_reason", "")), "delta": int(res.get("suspicion_delta", 0)), "suspicion": int(suspicion)})
 	turn += 1
 	await get_tree().create_timer(0.4).timeout
 	if suspicion >= threshold or turn >= MAX_TURNS:
@@ -512,6 +583,7 @@ func _update_suspicion(delta: float) -> void:
 func _finish() -> void:
 	ended = true
 	answering = false
+	PlayEngine.log_event({"type": "verdict", "case": str(case_data.get("id", "")), "result": ("CHARGED" if suspicion >= threshold else "RELEASED"), "suspicion": int(suspicion), "threshold": int(threshold)})
 	var last_case := PlayEngine.case_index >= TOTAL_CASES - 1
 	if suspicion >= threshold:
 		vtitle.text = "CHARGED"

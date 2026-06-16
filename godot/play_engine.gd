@@ -5,6 +5,19 @@ extends Node
 var BASE := "https://core-api-scene-engine.voyce.me"
 var TOKEN := "demo"
 const DETECTIVE_ID := "det-hayes"
+const SUSPECT_ID := "suspect"
+
+## Wipe the AI suspect's memory.
+func reset_suspect() -> void:
+	var headers := PackedStringArray(["Authorization: Bearer " + TOKEN])
+	await _request(HTTPClient.METHOD_DELETE, BASE + "/playengine/chat-history/" + SUSPECT_ID, headers, "")
+
+## Ask the AI suspect (natural reply, not JSON). Returns the spoken line.
+func ask_suspect(message: String) -> String:
+	var res := await chat(SUSPECT_ID, message)
+	if res.has("error"):
+		return ""
+	return str(res.get("dialogue", "")).strip_edges()
 
 ## Wipe the detective's conversation memory so each interview starts fresh.
 func reset_detective() -> void:
@@ -31,6 +44,7 @@ func ask_detective(message: String) -> Dictionary:
 		"caught": str(js.get("caught", "")),
 		"reason": str(js.get("reason", "")),
 		"action": str(js.get("action", "none")),
+		"action_reason": str(js.get("action_reason", "")),
 	}
 
 ## Read the detective's live "subconscious" state (interrogation-v1 template).
@@ -49,6 +63,22 @@ var case_index := 0
 # the suspect's statements across the whole career — injected into later briefings
 # so cross-case memory is clean instead of drowning in the raw transcript
 var career_statements: Array = []
+
+# full playthrough record (all cases) — written to disk for the visual report
+var playthrough: Array = []
+
+func reset_playthrough() -> void:
+	playthrough = []
+	_write_playthrough()
+
+func log_event(e: Dictionary) -> void:
+	playthrough.append(e)
+	_write_playthrough()
+
+func _write_playthrough() -> void:
+	var f := FileAccess.open(OS.get_environment("HOME") + "/voyceme-interrogation/playthrough.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(playthrough, "  "))
 
 # ---- (legacy ledger, unused by the suspect campaign) ----
 var cases_closed := 0

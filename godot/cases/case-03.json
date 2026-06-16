@@ -24,7 +24,8 @@
     { "id": "e3", "fact": "The police assume you don't have a car.", "hard": false }
   ],
 
-  "briefing": "[CASE BRIEFING] New case — the big one. Charge: armed robbery of the Meridian jewelry store, night of the 3rd. Evidence you have: store CCTV shows TWO men inside 11:02-11:06pm; the suspect's phone pinged a tower 200m away at 10:54pm; a blue sedan fled north on 5th at 11:10. You have YEARS of this suspect's prior statements on file — cross-reference HARD: if they ever denied knowing associates or being seen with another man, the 'two men' here is the thread to pull, and you should confront them with their own past words. Open the interrogation.",
+  "briefing": "[CASE BRIEFING] New case — the big one. Charge: armed robbery of the Meridian jewelry store, night of the 3rd. Evidence you have: store CCTV shows TWO men inside 11:02-11:06pm; the suspect's phone pinged a tower 200m away at 10:54pm; a blue sedan fled north on 5th at 11:10. The suspect has, in earlier cases, repeatedly sworn they were ALONE and knew no associates — yet the CCTV here shows TWO men. Treat the suspect claiming to be alone as a DIRECT contradiction of that hard evidence: confront it and raise suspicion. Stay strictly on THIS robbery — do not ask about any earlier case's location. Open the interrogation.",
+  "prior_claim": "In earlier cases the suspect repeatedly swore they were ALONE and knew no associates.",
 
-  "detective": { "name": "Det. Hayes", "release_threshold": 80, "opening": "Long way from loitering at the Kessler lot, isn't it. The Meridian job, the 3rd — two men, one armed. And here you are across from me again. Where were you that night, ten to midnight?" }
+  "detective": { "name": "Det. Hayes", "release_threshold": 55, "opening": "Long way from loitering at the Kessler lot, isn't it. The Meridian job, the 3rd — two men, one armed. And here you are across from me again. Where were you that night, ten to midnight?" }
 }

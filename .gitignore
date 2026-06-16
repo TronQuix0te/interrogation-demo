@@ -14,3 +14,11 @@ godot/web-export/
 
 # node
 node_modules/
+
+# claude key (never commit)
+godot/claude_key.txt
+
+# generated
+report.html
+playthrough.json
+history.json

@@ -21,7 +21,8 @@
     { "id": "e2", "fact": "The Anchor's camera shows you leaving with another man right after.", "hard": true }
   ],
 
-  "briefing": "[CASE BRIEFING] New case — more serious. Charge: assault outside the Anchor bar, night of the 14th. Evidence you have: the victim IDs the suspect as one of TWO attackers; the bar's camera shows the suspect leaving with another man right after. CROSS-REFERENCE your memory of past cases — if this suspect previously claimed to keep to themselves or be alone, the second man directly contradicts that, and you should press it hard. Open the interrogation.",
+  "briefing": "[CASE BRIEFING] New case — more serious. Charge: assault outside the Anchor bar, night of the 14th. Evidence you have: the victim IDs the suspect as one of TWO attackers; the bar's camera shows the suspect leaving with another man right after. The suspect swore in the earlier loitering case that they were ALONE — yet here there is a second man (the victim and the camera). Treat the second man as a DIRECT contradiction of that prior claim: confront it and raise suspicion. Stay strictly on THIS assault — do not ask about the earlier case's location. Open the interrogation.",
+  "prior_claim": "In the earlier loitering case the suspect swore they were completely ALONE.",
 
-  "detective": { "name": "Det. Hayes", "release_threshold": 75, "opening": "Back already — and this isn't loitering. A man got his face opened up outside the Anchor on the 14th, and he says you were one of two. So who was with you?" }
+  "detective": { "name": "Det. Hayes", "release_threshold": 50, "opening": "Back already — and this isn't loitering. A man got his face opened up outside the Anchor on the 14th, and he says you were one of two. So who was with you?" }
 }
